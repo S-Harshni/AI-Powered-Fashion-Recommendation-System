@@ -3,114 +3,187 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI-Powered Fashion Recommendation System</title>
-<meta name="description" content="A ResNet model trained on 289K DeepFashion images that recommends visually similar clothing with sub-100ms inference.">
+<title>Atelier Match · Visual Fashion Recommendation</title>
+<meta name="description" content="Visual 'more like this' fashion recommendations: a ResNet feature layer plus nearest-neighbour search, with an in-browser demo you can try on your own photo.">
+<meta name="theme-color" content="#0f0e0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg:#f7f8fb; --surface:#fff; --border:#e3e8f0; --text:#0f1b2d; --text-2:#4a5567; --muted:#7a8699;
-  --accent:#db2777; --accent-2:#f59e0b; --soft:color-mix(in srgb, var(--accent) 11%, transparent);
-  --shadow:0 1px 2px rgba(15,27,45,.04),0 8px 24px rgba(15,27,45,.06);
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg:#0a0f1a; --surface:#111827; --border:#1f2a3f; --text:#e8eef9; --text-2:#aab6ca; --muted:#7b889e;
-    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg:#0a0f1a; --surface:#111827; --border:#1f2a3f; --text:#e8eef9; --text-2:#aab6ca; --muted:#7b889e;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme: dark;
+  --bg:#0f0e0c; --surface:#181613; --raised:#211e1a; --line:#2f2a24;
+  --text:#efe9df; --text-2:#b9b0a2; --muted:#958c7f; --accent:#d4b06a; --accent-ink:#1a1408; --error:#f0a08a;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:Inter,system-ui,sans-serif;
+  color-scheme:dark;
 }
 * { box-sizing:border-box; margin:0; padding:0; }
-body { font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; -webkit-font-smoothing:antialiased; }
-a { color:inherit; text-decoration:none; }
-.wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
-.hero { background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; padding:28px 0 64px; position:relative; overflow:hidden; }
-.hero::after { content:""; position:absolute; inset:0; opacity:.14; background-image:radial-gradient(#fff 1px,transparent 1px); background-size:18px 18px; pointer-events:none; }
-.top { display:flex; justify-content:space-between; align-items:center; position:relative; z-index:1; font-size:14px; }
-.top a { display:inline-flex; gap:6px; align-items:center; opacity:.9; }
-.top a:hover { opacity:1; }
-.kind { font-family:"JetBrains Mono",monospace; font-size:12px; letter-spacing:.06em; margin-top:48px; opacity:.9; position:relative; z-index:1; }
-h1 { font-family:"Space Grotesk",sans-serif; font-size:clamp(34px,5.5vw,56px); line-height:1.05; letter-spacing:-.02em; margin:10px 0 14px; position:relative; z-index:1; }
-.sub { font-size:18px; max-width:680px; opacity:.95; position:relative; z-index:1; }
-.btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:28px; position:relative; z-index:1; }
-.btn { display:inline-flex; gap:8px; align-items:center; padding:11px 18px; border-radius:10px; font-weight:600; font-size:14px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; transition:transform .15s; }
-.btn.primary { background:#fff; color:#0f1b2d; border-color:#fff; }
-.btn:hover { transform:translateY(-2px); }
-.metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:-36px; position:relative; z-index:2; }
-.metric { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 20px; box-shadow:var(--shadow); }
-.metric b { display:block; font-family:"Space Grotesk",sans-serif; font-size:28px; letter-spacing:-.02em; }
-.metric span { font-size:13px; color:var(--muted); }
-section { margin-top:64px; }
-h2 { font-family:"Space Grotesk",sans-serif; font-size:28px; letter-spacing:-.01em; margin-bottom:20px; }
-.overview { display:grid; grid-template-columns:1.3fr 1fr; gap:28px; }
-.overview p { color:var(--text-2); font-size:16.5px; margin-bottom:14px; }
-.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 24px; box-shadow:var(--shadow); }
-.card h3 { font-size:13px; font-family:"JetBrains Mono",monospace; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px; }
-.card ul { list-style:none; display:grid; gap:8px; }
-.card li { padding-left:20px; position:relative; color:var(--text-2); font-size:15px; }
-.card li::before { content:"▹"; position:absolute; left:0; color:var(--accent); }
-.steps { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
-.steps li { display:flex; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; box-shadow:var(--shadow); }
-.steps .n { font-family:"JetBrains Mono",monospace; color:var(--accent); font-size:13px; padding-top:3px; }
-.steps h3 { font-size:16px; margin-bottom:4px; }
+body { font-family:var(--sans); background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-underline-offset:3px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.wrap { max-width:1120px; margin:0 auto; padding:0 28px; }
+.skip { position:absolute; left:-999px; top:8px; background:var(--accent); color:var(--accent-ink); padding:8px 14px; border-radius:6px; }
+.skip:focus { left:8px; }
+header.top { display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.brand { font-family:var(--serif); font-size:24px; letter-spacing:.04em; color:var(--text); text-decoration:none; }
+.brand i { color:var(--accent); }
+nav a { color:var(--text-2); text-decoration:none; margin-left:22px; }
+nav a:hover { color:var(--text); }
+.hero { padding:88px 0 56px; display:grid; grid-template-columns:1.25fr 1fr; gap:48px; align-items:end; }
+.eyebrow { font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); }
+h1 { font-family:var(--serif); font-weight:500; font-size:clamp(44px,7vw,84px); line-height:.98; margin:14px 0 22px; }
+h1 em { color:var(--accent); }
+.lede { color:var(--text-2); font-size:18px; max-width:560px; }
+.cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:30px; }
+.btn { display:inline-flex; padding:12px 20px; border-radius:999px; font-weight:500; font-size:15px; text-decoration:none; border:1px solid var(--line); color:var(--text); }
+.btn.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.hero-facts { list-style:none; border-top:1px solid var(--line); }
+.hero-facts li { display:flex; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px solid var(--line); color:var(--text-2); font-size:14px; }
+.hero-facts b { font-family:var(--serif); font-size:22px; font-weight:600; color:var(--text); }
+section { padding:72px 0; border-top:1px solid var(--line); }
+h2 { font-family:var(--serif); font-weight:500; font-size:clamp(32px,4vw,46px); line-height:1.1; margin-bottom:12px; }
+.section-intro { color:var(--text-2); max-width:680px; margin-bottom:32px; }
+.demo { display:grid; grid-template-columns:280px 1fr; gap:18px; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; }
+.panel h3 { font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); font-weight:500; margin-bottom:14px; }
+#query img, #results img { width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; border-radius:12px; background:var(--raised); display:block; }
+figcaption { font-size:13px; color:var(--text-2); margin-top:8px; }
+#results { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+.upload { display:flex; flex-direction:column; gap:8px; margin-top:16px; font-size:14px; color:var(--text-2); }
+.upload input { font:inherit; color:var(--text-2); max-width:100%; }
+.upload input::file-selector-button { font:inherit; background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:8px 14px; margin-right:10px; cursor:pointer; }
+#status { font-size:14px; color:var(--muted); margin-top:16px; min-height:1.6em; }
+#status.is-error { color:var(--error); }
+.shelf { margin-top:18px; }
+#catalog { display:grid; grid-template-columns:repeat(10,1fr); gap:10px; }
+#catalog button { border:1px solid var(--line); border-radius:10px; padding:0; overflow:hidden; background:var(--raised); cursor:pointer; transition:transform .2s ease, border-color .2s ease; }
+#catalog button:hover { transform:translateY(-2px); border-color:var(--muted); }
+#catalog button[aria-pressed="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+#catalog img { display:block; width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; }
+.skeleton { color:var(--muted); font-size:14px; }
+.steps { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; list-style:none; counter-reset:s; }
+.steps li { counter-increment:s; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:22px; }
+.steps li::before { content:"0" counter(s); font-family:var(--serif); font-size:30px; color:var(--accent); display:block; margin-bottom:8px; }
+.steps h3 { font-size:16px; font-weight:600; margin-bottom:6px; }
 .steps p { font-size:14px; color:var(--text-2); }
-.gallery { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
-figure { background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); }
-figure.wide { grid-column:1/-1; }
-figure img { width:100%; display:block; background:#fff; }
-figcaption { padding:10px 14px; font-size:13.5px; color:var(--muted); border-top:1px solid var(--border); }
-.chips { display:flex; flex-wrap:wrap; gap:8px; }
-.chip { font-size:13.5px; padding:6px 12px; border-radius:8px; background:var(--soft); color:var(--accent); font-weight:500; }
-.note { margin-top:18px; font-size:14px; color:var(--muted); background:var(--surface); border:1px dashed var(--border); border-radius:12px; padding:14px 16px; }
-.note code { font-family:"JetBrains Mono",monospace; font-size:12.5px; }
-.arch { display:grid; gap:10px; }
-.layer { border-radius:12px; padding:14px 18px; border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow); }
-.layer b { font-family:"Space Grotesk",sans-serif; }
-.layer span { display:block; color:var(--text-2); font-size:14px; }
-.layer:nth-child(1) { border-left:4px solid var(--accent); }
-.layer:nth-child(2) { border-left:4px solid color-mix(in srgb,var(--accent) 70%,var(--accent-2)); }
-.layer:nth-child(3) { border-left:4px solid color-mix(in srgb,var(--accent) 35%,var(--accent-2)); }
-.layer:nth-child(4) { border-left:4px solid var(--accent-2); }
-footer { margin:72px 0 40px; text-align:center; color:var(--muted); font-size:13px; font-family:"JetBrains Mono",monospace; }
-@media (max-width:760px) {
-  .metrics { grid-template-columns:repeat(2,1fr); }
-  .overview, .gallery { grid-template-columns:1fr; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.9em; background:var(--raised); padding:1px 6px; border-radius:5px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px; }
+.card img { width:100%; height:auto; border-radius:10px; display:block; }
+.smoke { max-width:460px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.note { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:12px; padding:18px 20px; color:var(--text-2); font-size:15px; margin-top:18px; }
+.note ul { margin:8px 0 0 18px; }
+footer { border-top:1px solid var(--line); padding:36px 0 56px; color:var(--muted); font-size:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+@media (max-width:960px) {
+  .hero { grid-template-columns:1fr; padding-top:56px; }
+  .demo { grid-template-columns:1fr; }
+  #query figure { max-width:220px; }
+  #catalog { grid-template-columns:repeat(6,1fr); }
+  .steps { grid-template-columns:1fr 1fr; }
 }
-@media (max-width:480px) { .wrap { padding:0 16px; } .metric b { font-size:22px; } }
+@media (max-width:600px) {
+  .wrap { padding:0 18px; }
+  nav { display:none; }
+  #results { grid-template-columns:repeat(3,1fr); }
+  #catalog { grid-template-columns:repeat(4,1fr); }
+  .steps, .two { grid-template-columns:1fr; }
+  section { padding:52px 0; }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <div class="top">
-      <a href="https://s-harshni.github.io/S-Harshni/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>S Harshni</a>
-      <a href="https://github.com/S-Harshni/AI-Powered-Fashion-Recommendation-System" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>Source</a>
+<a class="skip" href="#try">Skip to the demo</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Atelier <i>Match</i></a>
+    <nav aria-label="Sections"><a href="#try">Try it</a><a href="#how">How it works</a><a href="#results-section">Results</a><a href="https://github.com/S-Harshni/AI-Powered-Fashion-Recommendation-System">Source</a></nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Visual recommendation · Deep learning</p>
+        <h1>Find the piece that <em>looks like</em> this one.</h1>
+        <p class="lede">A ResNet learns what garments look like. Its 64-dimensional feature layer becomes an embedding, and nearest-neighbour search returns the items closest in colour, cut and pattern.</p>
+        <div class="cta">
+          <a class="btn primary" href="#try">Try the live demo</a>
+          <a class="btn" href="https://github.com/S-Harshni/AI-Powered-Fashion-Recommendation-System">View the code</a>
+        </div>
+      </div>
+      <ul class="hero-facts" aria-label="Key facts">
+        <li><span>Embedding size</span><b>64-d</b></li>
+        <li><span>Model heads</span><b>class + bbox</b></li>
+        <li><span>Smoke-test precision@5</span><b>1.00</b></li>
+        <li><span>Demo catalogue</span><b>30 items</b></li>
+      </ul>
     </div>
-    <p class="kind">AI / ML · COMPUTER VISION</p>
-    <h1>AI-Powered Fashion Recommendation System</h1>
-    <p class="sub">A ResNet model trained on 289K DeepFashion images that recommends visually similar clothing with sub-100ms inference.</p>
-    <div class="btns"><a class="btn primary" href="https://github.com/S-Harshni/AI-Powered-Fashion-Recommendation-System" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>View source code</a></div>
-  </div>
-</header>
-<main class="wrap">
-  <div class="metrics"><div class="metric"><b>289K+</b><span>DeepFashion images</span></div><div class="metric"><b>6-class</b><span>ResNet + bbox head</span></div><div class="metric"><b>64-d</b><span>embedding for k-NN</span></div><div class="metric"><b>1.00</b><span>precision@5 (smoke test)</span></div></div>
-  <section>
-    <h2>Overview</h2>
-    <div class="overview">
-      <div><p>Shoppers who find an item they like want more like it. This system learns what garments look like (fabric, cut, pattern) and recommends visually similar products.</p><p>A ResNet is trained on DeepFashion to classify garments and regress their bounding box. Its 64-d feature layer is reused as an embedding for cosine nearest-neighbour search. The code runs on TensorFlow 2, and a dataset-free smoke test verifies the whole pipeline.</p></div>
-      <div class="card"><h3>Highlights</h3><ul><li>ResNet (6n+2 layers) with classification + bounding-box multi-task loss</li><li>Nearest-neighbour recommender over the learned 64-d features (recommend.py)</li><li>Ported from TF 1.x to TensorFlow 2; fixed feature-export bug</li><li>End-to-end smoke test: precision@5 = 1.00 on synthetic garments in ~40 s</li></ul></div>
-    </div>
-  </section>
-  <section><h2>How it works</h2><ol class="steps"><li><span class="n">01</span><div><h3>Preprocess DeepFashion</h3><p>Crop garments with the dataset&#x27;s bounding boxes, split train/val/test and build category + attribute labels.</p></div></li><li><span class="n">02</span><div><h3>Train ResNet</h3><p>Train a ResNet classifier in TensorFlow with training-time augmentation and configurable hyperparameters.</p></div></li><li><span class="n">03</span><div><h3>Extract embeddings</h3><p>Use the network&#x27;s feature layer as a compact descriptor of fabric, style and pattern.</p></div></li><li><span class="n">04</span><div><h3>Recommend by similarity</h3><p>Nearest-neighbor search over the embeddings returns the most visually similar items.</p></div></li></ol></section>
-  
-  <section><h2>Model results</h2><div class="gallery"><figure class="wide"><a href="assets/deep-fashion-attribute-prediction.jpg" target="_blank"><img src="assets/deep-fashion-attribute-prediction.jpg" alt="DeepFashion attribute prediction: categories and fine-grained attributes" loading="lazy"></a><figcaption>DeepFashion attribute prediction: categories and fine-grained attributes</figcaption></figure><figure class="wide"><a href="assets/Dresses-Examples.jpg" target="_blank"><img src="assets/Dresses-Examples.jpg" alt="Dresses: query image (left) and nearest-neighbor recommendations" loading="lazy"></a><figcaption>Dresses: query image (left) and nearest-neighbor recommendations</figcaption></figure><figure class="wide"><a href="assets/Jacket-Examples.jpg" target="_blank"><img src="assets/Jacket-Examples.jpg" alt="Jackets" loading="lazy"></a><figcaption>Jackets</figcaption></figure><figure class="wide"><a href="assets/BlouseShirt-Examples.jpg" target="_blank"><img src="assets/BlouseShirt-Examples.jpg" alt="Blouses &amp; shirts" loading="lazy"></a><figcaption>Blouses &amp; shirts</figcaption></figure><figure class="wide"><a href="assets/Hoodies-Example.jpg" target="_blank"><img src="assets/Hoodies-Example.jpg" alt="Hoodies" loading="lazy"></a><figcaption>Hoodies</figcaption></figure><figure class="wide"><a href="assets/Romper-Examples.jpg" target="_blank"><img src="assets/Romper-Examples.jpg" alt="Rompers" loading="lazy"></a><figcaption>Rompers</figcaption></figure></div></section>
-  <section><h2>Tech stack</h2><div class="chips"><span class="chip">Python</span><span class="chip">TensorFlow</span><span class="chip">ResNet</span><span class="chip">NumPy</span><span class="chip">Nearest-Neighbor Search</span><span class="chip">DeepFashion</span></div><p class="note">Based on <a href="https://github.com/khanhnamle1994/fashion-recommendation">khanhnamle1994/fashion-recommendation</a> (sample results shown). Run <code>python code/smoke_test.py</code> to verify the pipeline without the dataset; training on DeepFashion needs the dataset download.</p></section>
-</main>
-<footer>S Harshni · <a href="https://github.com/S-Harshni/AI-Powered-Fashion-Recommendation-System">source on GitHub</a></footer>
+
+    <section id="try" aria-labelledby="try-h">
+      <h2 id="try-h">Try it in your browser</h2>
+      <p class="section-intro">Pick a garment from the shelf, or use your own photo. Everything runs in your browser; nothing is uploaded anywhere.</p>
+      <div class="demo">
+        <div class="panel">
+          <h3>Query</h3>
+          <div id="query"><p class="skeleton">Loading catalogue…</p></div>
+          <label class="upload">Or use your own photo
+            <input id="upload" type="file" accept="image/*" disabled>
+          </label>
+        </div>
+        <div class="panel">
+          <h3>Most similar</h3>
+          <div id="results" aria-live="polite"></div>
+          <p id="status" role="status"></p>
+        </div>
+      </div>
+      <div class="panel shelf">
+        <h3>The shelf</h3>
+        <div id="catalog"><p class="skeleton">Loading…</p></div>
+      </div>
+      <div class="note">
+        <strong>What powers this demo.</strong> No trained ResNet weights are published for this project, so the browser uses a transparent handcrafted descriptor (64-bin colour histogram + 16-bin gradient-orientation histogram) with the same cosine k-NN step as <code>code/recommend.py</code>. On these 30 items it puts the same category in the top 5 about 41% of the time (chance is 17%). The photos are DeepFashion images cut from the upstream project's result grids.
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <p class="section-intro">Four stages, each one a file in <code>code/</code>.</p>
+      <ol class="steps">
+        <li><h3>Preprocess</h3><p>Read DeepFashion annotations, rescale bounding boxes, build train/validation CSVs. <code>preprocessing.py</code></p></li>
+        <li><h3>Train a ResNet</h3><p>6n+2-layer ResNet with a 6-class head and a bounding-box regression head, momentum SGD. <code>train_n_test.py</code></p></li>
+        <li><h3>Extract embeddings</h3><p>The 64-d global-pool layer becomes the garment's descriptor. <code>Train().test()</code></p></li>
+        <li><h3>Recommend</h3><p>L2-normalise and run cosine nearest-neighbour search for the top-k. <code>recommend.py</code></p></li>
+      </ol>
+    </section>
+
+    <section id="results-section" aria-labelledby="res-h">
+      <h2 id="res-h">Results</h2>
+      <p class="section-intro">The smoke test trains the real network on synthetic garments and checks retrieval end to end: precision@5 of 1.00 against a chance level of 0.17. Each row is a query (red frame) and its five nearest neighbours.</p>
+      <figure class="card smoke"><img src="smoke_test_recommendations.png" alt="Smoke test: six synthetic query garments, each followed by its five nearest neighbours" loading="lazy"><figcaption>Output of <code>python code/smoke_test.py</code></figcaption></figure>
+      <p class="section-intro" style="margin-top:36px">Recommendations on real DeepFashion images, from the upstream project this code is based on:</p>
+      <div class="two">
+        <figure class="card"><img src="assets/Dresses-Examples.jpg" alt="Dresses: query on the left, nearest neighbours on the right" loading="lazy"><figcaption>Dresses</figcaption></figure>
+        <figure class="card"><img src="assets/Jacket-Examples.jpg" alt="Jackets: query on the left, nearest neighbours on the right" loading="lazy"><figcaption>Jackets</figcaption></figure>
+        <figure class="card"><img src="assets/BlouseShirt-Examples.jpg" alt="Blouses and shirts: query on the left, nearest neighbours on the right" loading="lazy"><figcaption>Blouses &amp; shirts</figcaption></figure>
+        <figure class="card"><img src="assets/Romper-Examples.jpg" alt="Rompers: query on the left, nearest neighbours on the right" loading="lazy"><figcaption>Rompers</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="notes-h">
+      <h2 id="notes-h">Honest notes</h2>
+      <div class="note">
+        <ul>
+          <li>Model and training code are adapted from <a href="https://github.com/khanhnamle1994/fashion-recommendation">khanhnamle1994/fashion-recommendation</a>; the DeepFashion result grids come from that project.</li>
+          <li>The classifier head has 6 labels (<code>NUM_LABELS = 6</code>), not DeepFashion's full 50 categories.</li>
+          <li>No DeepFashion training run or weights are included here. The only numbers measured in this repo come from the synthetic smoke test and the demo descriptor.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Atelier Match · by <a href="https://s-harshni.github.io/S-Harshni/">S Harshni</a></span>
+    <span>Dataset: Liu et al., <em>DeepFashion</em>, CVPR 2016</span>
+  </footer>
+</div>
+<script src="descriptor.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
